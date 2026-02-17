@@ -1,0 +1,258 @@
+{
+  "timestamp": "2026-02-10T10:30:00.000Z",
+  "application": "Driving Lesson Scheduler",
+  "version": "1.0.0",
+  "students": [
+    {
+      "id": "emma_001",
+      "name": "Emma Johnson",
+      "phone": "+31612345001",
+      "calendarId": "emma.johnson.driving@gmail.com",
+      "currentSlot": {
+        "day": "Mon",
+        "time": "09:00"
+      },
+      "color": "#FF6B6B"
+    },
+    {
+      "id": "noah_002",
+      "name": "Noah Williams",
+      "phone": "+31612345002",
+      "calendarId": "noah.williams.driving@gmail.com",
+      "currentSlot": {
+        "day": "Thu",
+        "time": "15:00"
+      },
+      "color": "#4ECDC4"
+    },
+    {
+      "id": "olivia_003",
+      "name": "Olivia Brown",
+      "phone": "+31612345003",
+      "calendarId": "olivia.brown.driving@gmail.com",
+      "currentSlot": {
+        "day": "Tue",
+        "time": "09:00"
+      },
+      "color": "#45B7D1"
+    },
+    {
+      "id": "liam_004",
+      "name": "Liam Davis",
+      "phone": "+31612345004",
+      "calendarId": "liam.davis.driving@gmail.com",
+      "currentSlot": {
+        "day": "Wed",
+        "time": "10:00"
+      },
+      "color": "#96CEB4"
+    },
+    {
+      "id": "sophia_005",
+      "name": "Sophia Miller",
+      "phone": "+31612345005",
+      "calendarId": "sophia.miller.driving@gmail.com",
+      "currentSlot": {
+        "day": "Fri",
+        "time": "14:00"
+      },
+      "color": "#FFEAA7"
+    }
+  ],
+  "calendars": {
+    "emma_001": {
+      "calendarId": "emma.johnson.driving@gmail.com",
+      "booked": [
+        {
+          "day": "Mon",
+          "time": "09:00"
+        }
+      ],
+      "unavailable": [
+        {
+          "day": "Tue",
+          "time": "13:00"
+        },
+        {
+          "day": "Tue",
+          "time": "14:00"
+        },
+        {
+          "day": "Tue",
+          "time": "15:00"
+        }
+      ]
+    },
+    "noah_002": {
+      "calendarId": "noah.williams.driving@gmail.com",
+      "booked": [
+        {
+          "day": "Thu",
+          "time": "15:00"
+        }
+      ],
+      "unavailable": [
+        {
+          "day": "Mon",
+          "time": "09:00"
+        },
+        {
+          "day": "Mon",
+          "time": "10:00"
+        },
+        {
+          "day": "Mon",
+          "time": "11:00"
+        }
+      ]
+    },
+    "olivia_003": {
+      "calendarId": "olivia.brown.driving@gmail.com",
+      "booked": [
+        {
+          "day": "Tue",
+          "time": "09:00"
+        }
+      ],
+      "unavailable": [
+        {
+          "day": "Wed",
+          "time": "14:00"
+        },
+        {
+          "day": "Wed",
+          "time": "15:00"
+        },
+        {
+          "day": "Wed",
+          "time": "16:00"
+        }
+      ]
+    },
+    "liam_004": {
+      "calendarId": "liam.davis.driving@gmail.com",
+      "booked": [
+        {
+          "day": "Wed",
+          "time": "10:00"
+        }
+      ],
+      "unavailable": [
+        {
+          "day": "Thu",
+          "time": "09:00"
+        },
+        {
+          "day": "Fri",
+          "time": "09:00"
+        }
+      ]
+    },
+    "sophia_005": {
+      "calendarId": "sophia.miller.driving@gmail.com",
+      "booked": [
+        {
+          "day": "Fri",
+          "time": "14:00"
+        }
+      ],
+      "unavailable": [
+        {
+          "day": "Fri",
+          "time": "16:00"
+        },
+        {
+          "day": "Fri",
+          "time": "17:00"
+        }
+      ]
+    }
+  },
+  "conversations": {
+    "emma_001": [],
+    "noah_002": [],
+    "olivia_003": [],
+    "liam_004": [],
+    "sophia_005": []
+  },
+  "metadata": {
+    "totalStudents": 5,
+    "totalBookings": 5,
+    "weekDays": [
+      "Mon",
+      "Tue",
+      "Wed",
+      "Thu",
+      "Fri"
+    ],
+    "timeSlots": [
+      "09:00",
+      "10:00",
+      "11:00",
+      "13:00",
+      "14:00",
+      "15:00",
+      "16:00",
+      "17:00"
+    ]
+  },
+  "googleCalendarAPIFormat": {
+    "description": "This section shows how the data would be formatted for Google Calendar API",
+    "exampleEvent": {
+      "summary": "Driving Lesson - Emma Johnson",
+      "description": "1-hour driving lesson",
+      "start": {
+        "dateTime": "2026-02-17T09:00:00+01:00",
+        "timeZone": "Europe/Amsterdam"
+      },
+      "end": {
+        "dateTime": "2026-02-17T10:00:00+01:00",
+        "timeZone": "Europe/Amsterdam"
+      },
+      "attendees": [
+        {
+          "email": "emma.johnson.driving@gmail.com",
+          "responseStatus": "accepted"
+        },
+        {
+          "email": "instructor@drivingschool.com",
+          "responseStatus": "accepted"
+        }
+      ],
+      "reminders": {
+        "useDefault": false,
+        "overrides": [
+          {
+            "method": "email",
+            "minutes": 1440
+          },
+          {
+            "method": "popup",
+            "minutes": 60
+          }
+        ]
+      },
+      "colorId": "10",
+      "transparency": "opaque"
+    }
+  },
+  "whatsAppAPIFormat": {
+    "description": "This section shows how messages would be formatted for WhatsApp API",
+    "exampleMessage": {
+      "messaging_product": "whatsapp",
+      "recipient_type": "individual",
+      "to": "+31612345001",
+      "type": "text",
+      "text": {
+        "preview_url": false,
+        "body": "Hi Emma! Your driving lesson has been confirmed for Monday, February 17 at 9:00 AM. Looking forward to seeing you!"
+      }
+    }
+  },
+  "notes": {
+    "dataStructure": "This JSON export is fully compatible with Google Calendar API and WhatsApp Business API",
+    "implementation": "In production, each booking would create a Google Calendar event and send WhatsApp confirmation",
+    "scaling": "For multiple weeks, extend the 'booked' array to include date ranges",
+    "conflicts": "The unavailable slots prevent double-booking during coordination"
+  }
+}

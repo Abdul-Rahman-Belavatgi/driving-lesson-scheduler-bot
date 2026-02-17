@@ -1,0 +1,1267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Driving Lesson Scheduler - WhatsApp Bot</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --whatsapp-green: #25D366;
+      --whatsapp-dark: #075E54;
+      --whatsapp-light: #DCF8C6;
+      --whatsapp-gray: #E5E5E5;
+      --whatsapp-teal: #128C7E;
+      --bg-chat: #ECE5DD;
+      --message-sent: #DCF8C6;
+      --message-received: #FFFFFF;
+      --text-primary: #000000;
+      --text-secondary: #667781;
+      --border-color: #D1D7DB;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .app-container {
+      width: 100%;
+      max-width: 1400px;
+      height: 90vh;
+      background: white;
+      border-radius: 16px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+      display: flex;
+      overflow: hidden;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: 350px;
+      background: #F0F2F5;
+      border-right: 1px solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .sidebar-header {
+      background: var(--whatsapp-teal);
+      color: white;
+      padding: 20px;
+      font-size: 18px;
+      font-weight: 600;
+    }
+
+    .student-list {
+      flex: 1;
+      overflow-y: auto;
+    }
+
+    .student-item {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border-color);
+      cursor: pointer;
+      transition: background 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .student-item:hover {
+      background: #E9EDEF;
+    }
+
+    .student-item.active {
+      background: #E9EDEF;
+    }
+
+    .student-avatar {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-weight: 600;
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+
+    .student-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .student-name {
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .student-preview {
+      font-size: 13px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .unread-badge {
+      background: var(--whatsapp-green);
+      color: white;
+      border-radius: 12px;
+      padding: 2px 8px;
+      font-size: 12px;
+      font-weight: 600;
+      min-width: 20px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    /* Chat Area */
+    .chat-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-chat);
+    }
+
+    .chat-header {
+      background: var(--whatsapp-teal);
+      color: white;
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+
+    .chat-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .message {
+      max-width: 65%;
+      padding: 8px 12px;
+      border-radius: 8px;
+      position: relative;
+      word-wrap: break-word;
+      animation: slideIn 0.3s ease;
+    }
+
+    @keyframes slideIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .message.sent {
+      align-self: flex-end;
+      background: var(--message-sent);
+      border-radius: 8px 8px 0 8px;
+    }
+
+    .message.received {
+      align-self: flex-start;
+      background: var(--message-received);
+      border-radius: 8px 8px 8px 0;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+    }
+
+    .message.system {
+      align-self: center;
+      background: #E1F5FE;
+      color: #0277BD;
+      font-size: 13px;
+      padding: 6px 12px;
+      border-radius: 12px;
+      max-width: 80%;
+      text-align: center;
+    }
+
+    .message-time {
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-top: 4px;
+      text-align: right;
+    }
+
+    .message.received .message-time {
+      text-align: left;
+    }
+
+    .typing-indicator {
+      align-self: flex-start;
+      background: var(--message-received);
+      padding: 16px;
+      border-radius: 8px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+    }
+
+    .typing-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #667781;
+      margin: 0 2px;
+      animation: typing 1.4s infinite;
+    }
+
+    .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+    .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+
+    @keyframes typing {
+      0%, 60%, 100% { transform: translateY(0); opacity: 0.7; }
+      30% { transform: translateY(-10px); opacity: 1; }
+    }
+
+    /* Input Area */
+    .chat-input {
+      background: #F0F2F5;
+      padding: 12px 20px;
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      border-top: 1px solid var(--border-color);
+    }
+
+    .chat-input input {
+      flex: 1;
+      padding: 12px 16px;
+      border: none;
+      border-radius: 24px;
+      font-size: 15px;
+      outline: none;
+      background: white;
+    }
+
+    .send-button {
+      background: var(--whatsapp-green);
+      color: white;
+      border: none;
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.2s;
+    }
+
+    .send-button:hover {
+      background: #128C7E;
+    }
+
+    /* Calendar Panel */
+    .calendar-panel {
+      width: 400px;
+      background: white;
+      border-left: 1px solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .calendar-header {
+      background: var(--whatsapp-teal);
+      color: white;
+      padding: 16px 20px;
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .calendar-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+    }
+
+    .calendar-grid {
+      display: grid;
+      grid-template-columns: 80px repeat(5, 1fr);
+      gap: 4px;
+      font-size: 12px;
+    }
+
+    .calendar-day-header {
+      padding: 8px 4px;
+      font-weight: 600;
+      text-align: center;
+      background: #F0F2F5;
+      border-radius: 4px;
+    }
+
+    .calendar-time {
+      padding: 8px 4px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      text-align: right;
+    }
+
+    .calendar-slot {
+      padding: 8px 4px;
+      border-radius: 4px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s;
+      border: 1px solid transparent;
+    }
+
+    .calendar-slot.booked {
+      background: #DCF8C6;
+      border-color: #25D366;
+      font-weight: 600;
+      color: #075E54;
+    }
+
+    .calendar-slot.unavailable {
+      background: #FFE0E0;
+      color: #999;
+      cursor: not-allowed;
+    }
+
+    .calendar-slot.available {
+      background: #F0F2F5;
+    }
+
+    .calendar-slot.available:hover {
+      background: #E1F5FE;
+      border-color: #0277BD;
+    }
+
+    .calendar-legend {
+      margin-top: 20px;
+      padding: 16px;
+      background: #F0F2F5;
+      border-radius: 8px;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-size: 13px;
+    }
+
+    .legend-color {
+      width: 24px;
+      height: 24px;
+      border-radius: 4px;
+      border: 1px solid #ccc;
+    }
+
+    /* Control Panel */
+    .control-panel {
+      padding: 16px 20px;
+      background: white;
+      border-top: 1px solid var(--border-color);
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .control-button {
+      padding: 10px 16px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 14px;
+      transition: all 0.2s;
+    }
+
+    .control-button.primary {
+      background: var(--whatsapp-green);
+      color: white;
+    }
+
+    .control-button.primary:hover {
+      background: #128C7E;
+    }
+
+    .control-button.secondary {
+      background: #E9EDEF;
+      color: var(--text-primary);
+    }
+
+    .control-button.secondary:hover {
+      background: #D1D7DB;
+    }
+
+    .status-message {
+      flex: 1 100%;
+      padding: 12px;
+      background: #E1F5FE;
+      border-radius: 8px;
+      font-size: 14px;
+      color: #0277BD;
+      text-align: center;
+    }
+
+    .gcal-info {
+      margin-top: 20px;
+      padding: 16px;
+      background: #FFF3CD;
+      border-radius: 8px;
+      border-left: 4px solid #FFC107;
+    }
+
+    .gcal-info h4 {
+      margin-bottom: 8px;
+      color: #856404;
+    }
+
+    .gcal-info p {
+      font-size: 13px;
+      color: #856404;
+      margin-bottom: 4px;
+    }
+
+    .gcal-info code {
+      background: rgba(0,0,0,0.1);
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 12px;
+    }
+
+    .student-calendar-view {
+      margin-top: 20px;
+      padding: 16px;
+      background: #F0F2F5;
+      border-radius: 8px;
+    }
+
+    .student-calendar-view h4 {
+      margin-bottom: 12px;
+      color: var(--text-primary);
+    }
+
+    .student-slot-info {
+      padding: 8px 12px;
+      background: white;
+      border-radius: 6px;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .slot-time {
+      font-weight: 600;
+      color: var(--whatsapp-teal);
+    }
+
+    .quick-actions {
+      margin-top: 12px;
+      display: flex;
+      gap: 8px;
+    }
+
+    .quick-action-btn {
+      flex: 1;
+      padding: 8px;
+      border: none;
+      border-radius: 6px;
+      background: var(--whatsapp-green);
+      color: white;
+      font-size: 12px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .quick-action-btn:hover {
+      background: #128C7E;
+    }
+
+    .quick-action-btn.deny {
+      background: #DC3545;
+    }
+
+    .quick-action-btn.deny:hover {
+      background: #C82333;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <!-- Sidebar with Students -->
+    <div class="sidebar">
+      <div class="sidebar-header">
+        💬 Student Chats
+      </div>
+      <div class="student-list" id="studentList"></div>
+    </div>
+
+    <!-- Chat Area -->
+    <div class="chat-area">
+      <div class="chat-header">
+        <div class="student-avatar" id="chatAvatar">?</div>
+        <div style="flex: 1;">
+          <div style="font-weight: 600;" id="chatName">Select a student</div>
+          <div style="font-size: 13px; opacity: 0.9;" id="chatStatus">No chat selected</div>
+        </div>
+      </div>
+      
+      <div class="chat-messages" id="chatMessages"></div>
+      
+      <div class="chat-input">
+        <input type="text" id="messageInput" placeholder="Type a message..." />
+        <button class="send-button" id="sendButton">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Calendar Panel -->
+    <div class="calendar-panel">
+      <div class="calendar-header">
+        <span>📅 Instructor Schedule</span>
+      </div>
+      
+      <div class="calendar-content">
+        <div class="calendar-grid" id="instructorCalendar"></div>
+        
+        <div class="calendar-legend">
+          <h4 style="margin-bottom: 12px;">Legend</h4>
+          <div class="legend-item">
+            <div class="legend-color" style="background: #DCF8C6; border-color: #25D366;"></div>
+            <span>Booked Lesson</span>
+          </div>
+          <div class="legend-item">
+            <div class="legend-color" style="background: #F0F2F5;"></div>
+            <span>Available</span>
+          </div>
+        </div>
+
+        <div class="gcal-info">
+          <h4>🗓️ Google Calendar Integration</h4>
+          <p><strong>Status:</strong> Simulated (Mock Implementation)</p>
+          <p><strong>Calendar IDs:</strong> Each student has a unique calendar</p>
+          <p style="margin-top: 8px;"><small>In production, this would use Google Calendar API to sync all bookings automatically.</small></p>
+        </div>
+
+        <div class="student-calendar-view" id="studentCalendarView">
+          <h4>Current Student's Schedule</h4>
+          <p style="font-size: 13px; color: var(--text-secondary);">Select a student to view their calendar</p>
+        </div>
+      </div>
+
+      <div class="control-panel">
+        <div class="status-message" id="statusMessage">Ready to schedule lessons</div>
+        <button class="control-button primary" onclick="runComplexReschedulingDemo()">🤖 Run Demo: Multi-Step Coordination</button>
+        <button class="control-button secondary" onclick="runSimpleReschedule()">📅 Run Demo: Simple Reschedule</button>
+        <button class="control-button secondary" onclick="resetCalendars()">🔄 Reset All</button>
+        <button class="control-button secondary" onclick="exportData()">💾 Export Data</button>
+        <button class="control-button secondary" onclick="showGoogleCalendarInfo()">📊 Show Calendar Data</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==================== DATA MODELS ====================
+
+    const WEEK_DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
+    const TIME_SLOTS = ['09:00', '10:00', '11:00', '13:00', '14:00', '15:00', '16:00', '17:00'];
+
+    // 5 Dummy Students with realistic data
+    const STUDENTS = [
+      {
+        id: 'emma_001',
+        name: 'Emma Johnson',
+        phone: '+31612345001',
+        calendarId: 'emma.johnson.driving@gmail.com',
+        currentSlot: { day: 'Mon', time: '09:00' },
+        color: '#FF6B6B'
+      },
+      {
+        id: 'noah_002',
+        name: 'Noah Williams',
+        phone: '+31612345002',
+        calendarId: 'noah.williams.driving@gmail.com',
+        currentSlot: { day: 'Thu', time: '15:00' },
+        color: '#4ECDC4'
+      },
+      {
+        id: 'olivia_003',
+        name: 'Olivia Brown',
+        phone: '+31612345003',
+        calendarId: 'olivia.brown.driving@gmail.com',
+        currentSlot: { day: 'Tue', time: '09:00' },
+        color: '#45B7D1'
+      },
+      {
+        id: 'liam_004',
+        name: 'Liam Davis',
+        phone: '+31612345004',
+        calendarId: 'liam.davis.driving@gmail.com',
+        currentSlot: { day: 'Wed', time: '10:00' },
+        color: '#96CEB4'
+      },
+      {
+        id: 'sophia_005',
+        name: 'Sophia Miller',
+        phone: '+31612345005',
+        calendarId: 'sophia.miller.driving@gmail.com',
+        currentSlot: { day: 'Fri', time: '14:00' },
+        color: '#FFEAA7'
+      }
+    ];
+
+    // Application State
+    const state = {
+      currentStudent: null,
+      conversations: {},
+      calendars: {},
+      isProcessing: false,
+      pendingRequests: {},
+      messageQueue: []
+    };
+
+    // ==================== INITIALIZATION ====================
+
+    function initializeCalendars() {
+      STUDENTS.forEach(student => {
+        // Generate realistic unavailable times for each student
+        const unavailable = [];
+        
+        // Random unavailability based on student schedule
+        if (student.id === 'emma_001') {
+          // Emma has classes on Tuesday afternoons
+          unavailable.push({ day: 'Tue', time: '13:00' });
+          unavailable.push({ day: 'Tue', time: '14:00' });
+          unavailable.push({ day: 'Tue', time: '15:00' });
+        } else if (student.id === 'noah_002') {
+          // Noah works Monday mornings
+          unavailable.push({ day: 'Mon', time: '09:00' });
+          unavailable.push({ day: 'Mon', time: '10:00' });
+          unavailable.push({ day: 'Mon', time: '11:00' });
+        } else if (student.id === 'olivia_003') {
+          // Olivia has appointments Wednesday afternoons
+          unavailable.push({ day: 'Wed', time: '14:00' });
+          unavailable.push({ day: 'Wed', time: '15:00' });
+          unavailable.push({ day: 'Wed', time: '16:00' });
+        } else if (student.id === 'liam_004') {
+          // Liam prefers no morning classes
+          unavailable.push({ day: 'Thu', time: '09:00' });
+          unavailable.push({ day: 'Fri', time: '09:00' });
+        } else if (student.id === 'sophia_005') {
+          // Sophia unavailable Friday evenings
+          unavailable.push({ day: 'Fri', time: '16:00' });
+          unavailable.push({ day: 'Fri', time: '17:00' });
+        }
+        
+        state.calendars[student.id] = {
+          calendarId: student.calendarId,
+          booked: [student.currentSlot],
+          unavailable: unavailable
+        };
+        
+        state.conversations[student.id] = [];
+      });
+    }
+
+    // ==================== UI RENDERING ====================
+
+    function renderStudentList() {
+      const container = document.getElementById('studentList');
+      container.innerHTML = '';
+      
+      STUDENTS.forEach(student => {
+        const messages = state.conversations[student.id] || [];
+        const lastMessage = messages[messages.length - 1];
+        const unreadCount = messages.filter(m => !m.read && m.type === 'bot').length;
+        
+        const div = document.createElement('div');
+        div.className = 'student-item' + (state.currentStudent?.id === student.id ? ' active' : '');
+        div.onclick = () => selectStudent(student.id);
+        
+        const initials = student.name.split(' ').map(n => n[0]).join('');
+        
+        div.innerHTML = `
+          <div class="student-avatar" style="background: ${student.color};">${initials}</div>
+          <div class="student-info">
+            <div class="student-name">${student.name}</div>
+            <div class="student-preview">${lastMessage ? (lastMessage.text.substring(0, 40) + '...') : 'No messages yet'}</div>
+          </div>
+          ${unreadCount > 0 ? `<div class="unread-badge">${unreadCount}</div>` : ''}
+        `;
+        
+        container.appendChild(div);
+      });
+    }
+
+    function selectStudent(studentId) {
+      const student = STUDENTS.find(s => s.id === studentId);
+      if (!student) return;
+      
+      state.currentStudent = student;
+      
+      // Mark messages as read
+      if (state.conversations[studentId]) {
+        state.conversations[studentId].forEach(m => m.read = true);
+      }
+      
+      // Update header
+      const initials = student.name.split(' ').map(n => n[0]).join('');
+      document.getElementById('chatAvatar').textContent = initials;
+      document.getElementById('chatAvatar').style.background = student.color;
+      document.getElementById('chatName').textContent = student.name;
+      document.getElementById('chatStatus').textContent = `${student.currentSlot.day} ${student.currentSlot.time}`;
+      
+      renderChat();
+      renderStudentList();
+      renderStudentCalendar(studentId);
+    }
+
+    function renderChat() {
+      if (!state.currentStudent) return;
+      
+      const container = document.getElementById('chatMessages');
+      container.innerHTML = '';
+      
+      const messages = state.conversations[state.currentStudent.id] || [];
+      
+      messages.forEach(msg => {
+        const div = document.createElement('div');
+        div.className = `message ${msg.type === 'student' ? 'sent' : 'received'}`;
+        
+        const time = new Date(msg.timestamp).toLocaleTimeString('en-US', { 
+          hour: '2-digit', 
+          minute: '2-digit' 
+        });
+        
+        div.innerHTML = `
+          <div>${msg.text}</div>
+          <div class="message-time">${time}</div>
+        `;
+        
+        container.appendChild(div);
+      });
+      
+      container.scrollTop = container.scrollHeight;
+    }
+
+    function renderInstructorCalendar() {
+      const container = document.getElementById('instructorCalendar');
+      container.innerHTML = '';
+      
+      // Header row
+      const emptyCell = document.createElement('div');
+      emptyCell.className = 'calendar-time';
+      container.appendChild(emptyCell);
+      
+      WEEK_DAYS.forEach(day => {
+        const header = document.createElement('div');
+        header.className = 'calendar-day-header';
+        header.textContent = day;
+        container.appendChild(header);
+      });
+      
+      // Time slots
+      TIME_SLOTS.forEach(time => {
+        const timeCell = document.createElement('div');
+        timeCell.className = 'calendar-time';
+        timeCell.textContent = time;
+        container.appendChild(timeCell);
+        
+        WEEK_DAYS.forEach(day => {
+          const slot = document.createElement('div');
+          slot.className = 'calendar-slot';
+          
+          // Check if slot is booked
+          const bookedBy = STUDENTS.find(s => 
+            s.currentSlot.day === day && s.currentSlot.time === time
+          );
+          
+          if (bookedBy) {
+            slot.className += ' booked';
+            const initials = bookedBy.name.split(' ').map(n => n[0]).join('');
+            slot.textContent = initials;
+            slot.title = `${bookedBy.name} - ${day} ${time}`;
+          } else {
+            slot.className += ' available';
+            slot.textContent = '—';
+          }
+          
+          container.appendChild(slot);
+        });
+      });
+    }
+
+    function renderStudentCalendar(studentId) {
+      const container = document.getElementById('studentCalendarView');
+      const student = STUDENTS.find(s => s.id === studentId);
+      
+      if (!student) {
+        container.innerHTML = '<p style="font-size: 13px; color: var(--text-secondary);">Select a student to view their calendar</p>';
+        return;
+      }
+      
+      const calendar = state.calendars[studentId];
+      
+      let html = `
+        <h4>${student.name}'s Schedule</h4>
+        <div class="student-slot-info">
+          <div>
+            <div style="font-size: 12px; color: var(--text-secondary); margin-bottom: 4px;">Current Lesson</div>
+            <div class="slot-time">${student.currentSlot.day} ${student.currentSlot.time}</div>
+          </div>
+          <div style="background: ${student.color}; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-weight: 600;">
+            ${student.name.split(' ').map(n => n[0]).join('')}
+          </div>
+        </div>
+      `;
+      
+      if (calendar.unavailable.length > 0) {
+        html += `
+          <div style="margin-top: 12px; font-size: 13px;">
+            <strong>Unavailable Times:</strong>
+            <div style="margin-top: 6px;">
+        `;
+        calendar.unavailable.forEach(slot => {
+          html += `<div style="padding: 4px 8px; background: #FFE0E0; border-radius: 4px; margin-bottom: 4px; font-size: 12px;">${slot.day} ${slot.time}</div>`;
+        });
+        html += `</div></div>`;
+      }
+      
+      html += `
+        <div class="quick-actions">
+          <button class="quick-action-btn" onclick="initiateReschedule('${studentId}')">📅 Request Reschedule</button>
+        </div>
+      `;
+      
+      container.innerHTML = html;
+    }
+
+    // ==================== MESSAGING ====================
+
+    function addMessage(studentId, text, type = 'bot') {
+      const message = {
+        id: Date.now() + Math.random(),
+        text: text,
+        type: type,
+        timestamp: Date.now(),
+        read: state.currentStudent?.id === studentId
+      };
+      
+      if (!state.conversations[studentId]) {
+        state.conversations[studentId] = [];
+      }
+      state.conversations[studentId].push(message);
+      
+      if (state.currentStudent?.id === studentId) {
+        renderChat();
+      }
+      renderStudentList();
+    }
+
+    function addSystemMessage(studentId, text) {
+      if (state.currentStudent?.id === studentId) {
+        const container = document.getElementById('chatMessages');
+        const div = document.createElement('div');
+        div.className = 'message system';
+        div.textContent = text;
+        container.appendChild(div);
+        container.scrollTop = container.scrollHeight;
+      }
+    }
+
+    function showTypingIndicator(studentId) {
+      if (state.currentStudent?.id === studentId) {
+        const messagesContainer = document.getElementById('chatMessages');
+        const typingDiv = document.createElement('div');
+        typingDiv.className = 'typing-indicator';
+        typingDiv.id = 'typingIndicator';
+        typingDiv.innerHTML = '<span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span>';
+        messagesContainer.appendChild(typingDiv);
+        messagesContainer.scrollTop = messagesContainer.scrollHeight;
+      }
+    }
+
+    function hideTypingIndicator() {
+      const indicator = document.getElementById('typingIndicator');
+      if (indicator) indicator.remove();
+    }
+
+    // ==================== SCHEDULING LOGIC ====================
+
+    async function runSimpleReschedule() {
+      if (state.isProcessing) {
+        alert('A demo is already running. Please wait or reset.');
+        return;
+      }
+      state.isProcessing = true;
+      
+      document.getElementById('statusMessage').textContent = '🤖 Running simple reschedule demo...';
+      
+      const requester = STUDENTS[2]; // Olivia
+      selectStudent(requester.id);
+      
+      await delay(500);
+      addMessage(requester.id, "Hi! I need to reschedule my Tuesday 9 AM lesson. Is Wednesday 11 AM available?", 'student');
+      
+      await delay(1500);
+      showTypingIndicator(requester.id);
+      await delay(2000);
+      hideTypingIndicator();
+      
+      // Check if slot is available
+      const requestedSlot = { day: 'Wed', time: '11:00' };
+      const isAvailable = await checkSlotAvailability(requestedSlot, requester.id);
+      
+      if (isAvailable) {
+        addMessage(requester.id, "Great news! Wednesday 11 AM is available. I've rebooked your lesson. Thank you! ✅", 'bot');
+        
+        // Update calendar
+        requester.currentSlot = requestedSlot;
+        state.calendars[requester.id].booked[0] = requestedSlot;
+        renderInstructorCalendar();
+        renderStudentCalendar(requester.id);
+        
+        document.getElementById('statusMessage').textContent = '✅ Simple reschedule completed!';
+      } else {
+        addMessage(requester.id, "I'm sorry, Wednesday 11 AM is already booked. Let me find you some alternatives...", 'bot');
+        
+        await delay(2000);
+        const alternatives = await findAlternativeSlots(requester.id);
+        addMessage(requester.id, `Here are some available times: ${alternatives.join(', ')}. Which one would work best for you? Thank you for your flexibility!`, 'bot');
+        
+        document.getElementById('statusMessage').textContent = '⏳ Waiting for student to choose alternative...';
+      }
+      
+      state.isProcessing = false;
+    }
+
+    async function runComplexReschedulingDemo() {
+      if (state.isProcessing) {
+        alert('A demo is already running. Please wait or reset.');
+        return;
+      }
+      state.isProcessing = true;
+      
+      document.getElementById('statusMessage').textContent = '🤖 Running multi-student coordination demo...';
+      
+      // Emma wants to reschedule from Mon 09:00 to Thu 15:00 (which Noah has)
+      const requester = STUDENTS[0]; // Emma
+      const currentHolder = STUDENTS[1]; // Noah
+      const requestedSlot = { day: 'Thu', time: '15:00' };
+      
+      // Step 1: Emma initiates
+      await delay(500);
+      selectStudent(requester.id);
+      addMessage(requester.id, "Hey! I really need to switch my Monday 9 AM lesson to Thursday 3 PM if possible. Can that work?", 'student');
+      
+      await delay(1800);
+      showTypingIndicator(requester.id);
+      await delay(2200);
+      hideTypingIndicator();
+      
+      addMessage(requester.id, "I can see Thursday 3 PM is currently booked by Noah. Let me reach out to him to see if we can coordinate a swap. I'll get back to you shortly! 🔄", 'bot');
+      
+      addSystemMessage(requester.id, '🤖 Bot is now contacting Noah...');
+      
+      // Step 2: Contact Noah
+      await delay(2000);
+      selectStudent(currentHolder.id);
+      await delay(500);
+      
+      addMessage(currentHolder.id, `Hi Noah! Emma would like to take your Thursday 3 PM slot. Would you be able to move to Monday 9 AM instead? Please reply 'yes' if that works or 'no' if you need a different time. Thank you!`, 'bot');
+      
+      await delay(2000);
+      showTypingIndicator(currentHolder.id);
+      await delay(2500);
+      hideTypingIndicator();
+      
+      // Noah checks availability
+      const canMove = !state.calendars[currentHolder.id].unavailable.some(
+        u => u.day === requester.currentSlot.day && u.time === requester.currentSlot.time
+      );
+      
+      if (canMove) {
+        // Noah accepts
+        addMessage(currentHolder.id, "Yes, Monday 9 AM works perfectly for me! Happy to help out Emma.", 'student');
+        
+        await delay(1800);
+        showTypingIndicator(currentHolder.id);
+        await delay(1500);
+        hideTypingIndicator();
+        
+        addMessage(currentHolder.id, "Perfect! I've rebooked your lesson to Monday 9 AM. Thank you so much for being flexible! ✅", 'bot');
+        
+        // Update calendars
+        const oldEmmaSlot = { ...requester.currentSlot };
+        const oldNoahSlot = { ...currentHolder.currentSlot };
+        
+        requester.currentSlot = oldNoahSlot;
+        currentHolder.currentSlot = oldEmmaSlot;
+        
+        state.calendars[requester.id].booked[0] = oldNoahSlot;
+        state.calendars[currentHolder.id].booked[0] = oldEmmaSlot;
+        
+        renderInstructorCalendar();
+        
+        // Step 3: Confirm with Emma
+        await delay(1500);
+        selectStudent(requester.id);
+        await delay(700);
+        
+        showTypingIndicator(requester.id);
+        await delay(1800);
+        hideTypingIndicator();
+        
+        addMessage(requester.id, `Excellent news! I coordinated with Noah and successfully rebooked your lesson to Thursday 3 PM. Your schedule is updated! Thank you for your patience. ✅`, 'bot');
+        
+        renderStudentCalendar(requester.id);
+        document.getElementById('statusMessage').textContent = '✅ Multi-student coordination completed successfully!';
+        
+        // Step 4: Simulate Noah starting a new conversation
+        await delay(3000);
+        addMessage(currentHolder.id, "Quick question - can I also reschedule my Monday slot?", 'student');
+        
+        await delay(1500);
+        showTypingIndicator(currentHolder.id);
+        await delay(1200);
+        hideTypingIndicator();
+        
+        addMessage(currentHolder.id, "Of course! What time would work better for you? I'll check availability and coordinate with other students if needed. 😊", 'bot');
+        
+      } else {
+        // Noah can't move to that slot
+        addMessage(currentHolder.id, "Sorry, I have work Monday mornings. Is there another time you could offer?", 'student');
+        
+        await delay(1800);
+        showTypingIndicator(currentHolder.id);
+        await delay(1500);
+        hideTypingIndicator();
+        
+        addMessage(currentHolder.id, "No worries! Let me find other times that work for everyone. Thank you for letting me know! 🙂", 'bot');
+        
+        // Switch to Emma
+        await delay(1500);
+        selectStudent(requester.id);
+        await delay(500);
+        
+        showTypingIndicator(requester.id);
+        await delay(2000);
+        hideTypingIndicator();
+        
+        addMessage(requester.id, `I checked with Noah but Monday 9 AM doesn't work for him. Let me find some alternatives that work for both of you...`, 'bot');
+        
+        await delay(2500);
+        const alternatives = await findAlternativeSlots(requester.id);
+        
+        showTypingIndicator(requester.id);
+        await delay(1500);
+        hideTypingIndicator();
+        
+        addMessage(requester.id, `Here are available times: ${alternatives.slice(0, 3).join(', ')}. Which would work best? I can also check if Noah is available for any of these. Thank you for your flexibility!`, 'bot');
+        
+        document.getElementById('statusMessage').textContent = '⏳ Waiting for student responses...';
+      }
+      
+      state.isProcessing = false;
+    }
+
+    async function checkSlotAvailability(slot, requesterId) {
+      const isBooked = STUDENTS.some(s => 
+        s.id !== requesterId && 
+        s.currentSlot.day === slot.day && 
+        s.currentSlot.time === slot.time
+      );
+      return !isBooked;
+    }
+
+    async function findAlternativeSlots(studentId) {
+      const unavailable = state.calendars[studentId].unavailable;
+      const booked = STUDENTS.map(s => s.currentSlot);
+      
+      const alternatives = [];
+      
+      for (const day of WEEK_DAYS) {
+        for (const time of TIME_SLOTS) {
+          const isUnavailable = unavailable.some(u => u.day === day && u.time === time);
+          const isBooked = booked.some(b => b.day === day && b.time === time);
+          
+          if (!isUnavailable && !isBooked) {
+            alternatives.push(`${day} ${time}`);
+            if (alternatives.length >= 5) return alternatives;
+          }
+        }
+      }
+      
+      return alternatives;
+    }
+
+    function initiateReschedule(studentId) {
+      const student = STUDENTS.find(s => s.id === studentId);
+      selectStudent(studentId);
+      
+      const input = document.getElementById('messageInput');
+      input.value = `I'd like to reschedule my ${student.currentSlot.day} ${student.currentSlot.time} lesson. What times are available?`;
+      input.focus();
+    }
+
+    function resetCalendars() {
+      // Reset all students to original slots
+      STUDENTS[0].currentSlot = { day: 'Mon', time: '09:00' };
+      STUDENTS[1].currentSlot = { day: 'Thu', time: '15:00' };
+      STUDENTS[2].currentSlot = { day: 'Tue', time: '09:00' };
+      STUDENTS[3].currentSlot = { day: 'Wed', time: '10:00' };
+      STUDENTS[4].currentSlot = { day: 'Fri', time: '14:00' };
+      
+      // Clear conversations
+      STUDENTS.forEach(s => {
+        state.conversations[s.id] = [];
+      });
+      
+      initializeCalendars();
+      renderInstructorCalendar();
+      renderStudentList();
+      if (state.currentStudent) {
+        renderStudentCalendar(state.currentStudent.id);
+        renderChat();
+      }
+      
+      document.getElementById('statusMessage').textContent = 'All calendars and conversations reset';
+      state.isProcessing = false;
+    }
+
+    function showGoogleCalendarInfo() {
+      const calendarData = STUDENTS.map(s => {
+        const cal = state.calendars[s.id];
+        return {
+          name: s.name,
+          calendarId: s.calendarId,
+          currentBooking: `${s.currentSlot.day} ${s.currentSlot.time}`,
+          unavailableTimes: cal.unavailable.map(u => `${u.day} ${u.time}`)
+        };
+      });
+      
+      console.log('Google Calendar Data:', calendarData);
+      alert('Calendar data logged to console. In production, this would sync with actual Google Calendar API.\n\nEach student has:\n- Unique Calendar ID\n- Current booked lesson\n- Unavailable time slots');
+    }
+
+    function exportData() {
+      const exportData = {
+        timestamp: new Date().toISOString(),
+        students: STUDENTS.map(s => ({
+          id: s.id,
+          name: s.name,
+          phone: s.phone,
+          calendarId: s.calendarId,
+          currentSlot: s.currentSlot
+        })),
+        calendars: state.calendars,
+        conversations: state.conversations,
+        metadata: {
+          totalStudents: STUDENTS.length,
+          totalBookings: STUDENTS.length,
+          weekDays: WEEK_DAYS,
+          timeSlots: TIME_SLOTS
+        }
+      };
+      
+      const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `driving-scheduler-export-${Date.now()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      
+      document.getElementById('statusMessage').textContent = '✅ Data exported successfully!';
+    }
+
+    // ==================== EVENT HANDLERS ====================
+
+    document.getElementById('sendButton').addEventListener('click', sendMessage);
+    document.getElementById('messageInput').addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') sendMessage();
+    });
+
+    function sendMessage() {
+      const input = document.getElementById('messageInput');
+      const text = input.value.trim();
+      
+      if (!text || !state.currentStudent) return;
+      
+      addMessage(state.currentStudent.id, text, 'student');
+      input.value = '';
+      
+      // Intelligent bot response
+      setTimeout(() => {
+        showTypingIndicator(state.currentStudent.id);
+        setTimeout(() => {
+          hideTypingIndicator();
+          
+          const lowerText = text.toLowerCase();
+          let response;
+          
+          if (lowerText.includes('reschedule') || lowerText.includes('change') || lowerText.includes('move')) {
+            response = "I'd be happy to help you reschedule! What day and time would work better for you? I'll check availability and coordinate with other students if needed. 😊";
+          } else if (lowerText.includes('yes') || lowerText.includes('works for me') || lowerText.includes('sure')) {
+            response = "Perfect! I've updated your schedule. Thank you for being flexible! ✅";
+          } else if (lowerText.includes('no') || lowerText.includes('can\'t') || lowerText.includes('not available')) {
+            response = "No problem! Let me find some alternative times for you. Thank you for letting me know! 🙂";
+          } else if (lowerText.includes('available') || lowerText.includes('when')) {
+            response = "Let me check the schedule... I have several time slots available this week. Would you prefer morning or afternoon lessons?";
+          } else {
+            response = "Thanks for your message! Feel free to ask about rescheduling or let me know what time works best for you. I'm here to help! 🙂";
+          }
+          
+          addMessage(state.currentStudent.id, response, 'bot');
+        }, 1500);
+      }, 500);
+    }
+
+    // ==================== UTILITIES ====================
+
+    function delay(ms) {
+      return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    // ==================== INITIALIZATION ====================
+
+    function init() {
+      initializeCalendars();
+      renderStudentList();
+      renderInstructorCalendar();
+      
+      // Auto-select first student
+      if (STUDENTS.length > 0) {
+        selectStudent(STUDENTS[0].id);
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
